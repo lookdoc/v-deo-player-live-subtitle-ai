@@ -1,0 +1,280 @@
+import { Theme } from "theme.slint";
+
+export component PngIconButton inherits Rectangle {
+    in property <image> img-normal;
+    in property <image> img-hover;
+    in property <image> img-pressed;
+    in property <image> img-active;
+    in property <bool> active: false;
+    in property <length> btn-size: 36px;
+    in property <string> label: "";
+    callback clicked();
+
+    width: btn-size;
+    height: btn-size;
+    background: transparent;
+
+    property <bool> is-hovered: ta.has-hover;
+    property <bool> is-pressed: ta.pressed;
+
+    border-radius: 10px;
+    border-width: active ? 1px : (is-hovered ? 1px : 0px);
+    border-color: active ? Theme.accent : (is-hovered ? Theme.accent.with-alpha(0.45) : transparent);
+
+    // Subtle press scale feedback on inner sprite container
+    sprite := Rectangle {
+        x: is-pressed ? 2px : (is-hovered ? -1px : 0px);
+        y: is-pressed ? 3px : (is-hovered ? -1px : 0px);
+        width: is-pressed ? parent.width - 4px : (is-hovered ? parent.width + 2px : parent.width);
+        height: is-pressed ? parent.height - 4px : (is-hovered ? parent.height + 2px : parent.height);
+        animate x, y, width, height { duration: 90ms; easing: ease-out; }
+
+        Image {
+            width: 100%;
+            height: 100%;
+            image-fit: contain;
+            source: is-pressed ? root.img-pressed
+                  : (root.active ? root.img-active
+                  : (is-hovered ? root.img-hover : root.img-normal));
+        }
+    }
+
+    // Active glow indicator bar underneath
+    if root.active : Rectangle {
+        width: parent.width * 0.48;
+        height: 2px;
+        x: (parent.width - self.width) / 2;
+        y: parent.height - 2px;
+        border-radius: 1px;
+        background: Theme.accent;
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component FluentButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> primary: false;
+    in property <bool> active: false;
+    in property <length> min-h: 32px;
+    callback clicked();
+
+    height: min-h;
+    min-width: 64px;
+    border-radius: 7px;
+    border-width: 1px;
+    border-color: root.primary || root.active ? Theme.accent.with-alpha(0.75) : Theme.border;
+    background: ta.pressed ? (root.primary ? Theme.accent-strong.darker(0.25) : Theme.elevated.darker(0.2))
+              : (ta.has-hover ? (root.primary ? Theme.accent-strong.brighter(0.15) : Theme.elevated.brighter(0.18))
+              : (root.primary || root.active ? Theme.accent-strong : Theme.elevated));
+
+    animate background { duration: 100ms; }
+
+    Text {
+        text: root.text;
+        color: Theme.text;
+        font-size: 12px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component TogglePill inherits Rectangle {
+    in property <string> label;
+    in-out property <bool> checked: false;
+    callback toggled(bool);
+
+    height: 28px;
+    background: transparent;
+
+    HorizontalLayout {
+        spacing: 10px;
+        alignment: space-between;
+
+        Text {
+            text: root.label;
+            color: Theme.text;
+            font-size: 12px;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+
+        track := Rectangle {
+            width: 40px;
+            height: 20px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 10px;
+            border-width: 1px;
+            border-color: root.checked ? Theme.accent : Theme.border;
+            background: root.checked ? Theme.accent-strong : Theme.bg;
+            animate background { duration: 120ms; }
+
+            Rectangle {
+                width: 14px;
+                height: 14px;
+                y: 3px;
+                x: root.checked ? 22px : 3px;
+                border-radius: 7px;
+                background: #FFFFFF;
+                animate x { duration: 120ms; easing: ease-out; }
+            }
+        }
+    }
+
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.checked = !root.checked;
+            root.toggled(root.checked);
+        }
+    }
+}
+
+export component FluentSlider inherits Rectangle {
+    in property <float> minimum: 0.0;
+    in property <float> maximum: 100.0;
+    in-out property <float> value: 0.0;
+    in property <length> track-height: 4px;
+    callback changed(float);
+
+    height: 20px;
+    background: transparent;
+
+    property <float> ratio: Math.clamp((root.value - root.minimum) / Math.max(0.0001, root.maximum - root.minimum), 0.0, 1.0);
+
+    Rectangle {
+        y: (parent.height - root.track-height) / 2;
+        height: root.track-height;
+        width: 100%;
+        border-radius: root.track-height / 2;
+        background: Theme.border;
+
+        Rectangle {
+            width: parent.width * root.ratio;
+            height: 100%;
+            border-radius: root.track-height / 2;
+            background: Theme.accent;
+        }
+    }
+
+    thumb := Rectangle {
+        width: ta.has-hover || ta.pressed ? 14px : 12px;
+        height: self.width;
+        border-radius: self.width / 2;
+        x: Math.clamp(parent.width * root.ratio - self.width / 2, 0px, parent.width - self.width);
+        y: (parent.height - self.height) / 2;
+        background: ta.pressed ? Theme.accent : #FFFFFF;
+        border-width: 2px;
+        border-color: Theme.accent-strong;
+        animate width, height { duration: 80ms; }
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down || self.pressed) {
+                let r = Math.clamp(self.mouse-x / Math.max(1px, self.width), 0.0, 1.0);
+                root.value = root.minimum + r * (root.maximum - root.minimum);
+                root.changed(root.value);
+            }
+        }
+    }
+}
+
+export component EqBandSlider inherits Rectangle {
+    in property <string> freq-label;
+    in-out property <float> value: 0.0; // -12..+12 dB
+    callback changed(float);
+
+    width: 28px;
+    height: 162px;
+    background: transparent;
+
+    property <float> ratio: Math.clamp((root.value + 12.0) / 24.0, 0.0, 1.0);
+
+    VerticalLayout {
+        spacing: 4px;
+        alignment: center;
+
+        Text {
+            text: Math.round(root.value) > 0 ? "+" + Math.round(root.value) : "" + Math.round(root.value);
+            color: Math.abs(root.value) > 0.1 ? Theme.accent : Theme.muted;
+            font-size: 9px;
+            horizontal-alignment: center;
+        }
+
+        rail := Rectangle {
+            width: 24px;
+            height: 120px;
+            x: (parent.width - self.width) / 2;
+            background: transparent;
+
+            // Background groove
+            Rectangle {
+                width: 4px;
+                height: 100%;
+                x: (parent.width - self.width) / 2;
+                border-radius: 2px;
+                background: Theme.border;
+            }
+
+            // Center 0dB tick
+            Rectangle {
+                width: 14px;
+                height: 1px;
+                x: (parent.width - self.width) / 2;
+                y: parent.height / 2;
+                background: Theme.muted.with-alpha(0.5);
+            }
+
+            // Active fill from bottom
+            Rectangle {
+                width: 4px;
+                x: (parent.width - self.width) / 2;
+                height: parent.height * root.ratio;
+                y: parent.height - self.height;
+                border-radius: 2px;
+                background: Theme.accent;
+            }
+
+            // Knob
+            Rectangle {
+                width: 14px;
+                height: 10px;
+                x: (parent.width - self.width) / 2;
+                y: Math.clamp((1.0 - root.ratio) * parent.height - 5px, 0px, parent.height - 10px);
+                border-radius: 4px;
+                background: ta.pressed ? Theme.accent : #FFFFFF;
+                border-width: 1px;
+                border-color: Theme.accent-strong;
+            }
+
+            ta := TouchArea {
+                mouse-cursor: pointer;
+                pointer-event(event) => {
+                    if (event.kind == PointerEventKind.down || self.pressed) {
+                        let r = 1.0 - Math.clamp(self.mouse-y / Math.max(1px, self.height), 0.0, 1.0);
+                        root.value = -12.0 + r * 24.0;
+                        root.changed(root.value);
+                    }
+                }
+            }
+        }
+
+        Text {
+            text: root.freq-label;
+            color: Theme.muted;
+            font-size: 9px;
+            horizontal-alignment: center;
+        }
+    }
+}

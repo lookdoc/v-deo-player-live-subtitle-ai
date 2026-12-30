@@ -1,0 +1,235 @@
+import { LineEdit, ScrollView } from "std-widgets.slint";
+import { Theme, PlaylistRowData } from "theme.slint";
+import { PngIconButton, FluentButton } from "components.slint";
+
+export component PlaylistWindow inherits Window {
+    title: "CineSub AI — Playlist Flutuante";
+    icon: @image-url("../assets/branding/logo-64.png");
+    preferred-width: 360px;
+    preferred-height: 540px;
+    min-width: 300px;
+    min-height: 360px;
+    background: Theme.bg;
+
+    in property <[PlaylistRowData]> items: [];
+    in property <string> status-text: "0 itens";
+    in property <bool> shuffle-enabled: false;
+    in property <string> repeat-label: "Off";
+    in-out property <string> search-query: "";
+
+    callback add-file-clicked();
+    callback add-folder-clicked();
+    callback open-playlist-clicked();
+    callback save-playlist-clicked();
+    callback clear-clicked();
+    callback sort-clicked();
+    callback shuffle-toggled();
+    callback repeat-cycled();
+    callback item-selected(int);
+    callback item-removed(int);
+    callback search-changed(string);
+
+    VerticalLayout {
+        padding: 12px;
+        spacing: 10px;
+
+        // Header bar
+        HorizontalLayout {
+            spacing: 8px;
+            Image {
+                width: 22px;
+                height: 22px;
+                source: @image-url("../assets/branding/logo-64.png");
+                image-fit: contain;
+            }
+            Text {
+                text: "Playlist Flutuante";
+                color: Theme.text;
+                font-size: 14px;
+                font-weight: 700;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            Text {
+                text: root.status-text;
+                color: Theme.muted;
+                font-size: 11px;
+                vertical-alignment: center;
+            }
+        }
+
+        // Toolbar with PNG buttons
+        Rectangle {
+            background: Theme.surface;
+            border-radius: 9px;
+            border-width: 1px;
+            border-color: Theme.border;
+            height: 46px;
+
+            HorizontalLayout {
+                padding: 5px;
+                spacing: 6px;
+                alignment: start;
+
+                PngIconButton {
+                    btn-size: 34px;
+                    img-normal: @image-url("../assets/icons/add_normal.png");
+                    img-hover: @image-url("../assets/icons/add_hover.png");
+                    img-pressed: @image-url("../assets/icons/add_pressed.png");
+                    img-active: @image-url("../assets/icons/add_active.png");
+                    clicked => { root.add-file-clicked(); }
+                }
+                PngIconButton {
+                    btn-size: 34px;
+                    img-normal: @image-url("../assets/icons/open_file_normal.png");
+                    img-hover: @image-url("../assets/icons/open_file_hover.png");
+                    img-pressed: @image-url("../assets/icons/open_file_pressed.png");
+                    img-active: @image-url("../assets/icons/open_file_active.png");
+                    clicked => { root.open-playlist-clicked(); }
+                }
+                PngIconButton {
+                    btn-size: 34px;
+                    img-normal: @image-url("../assets/icons/save_normal.png");
+                    img-hover: @image-url("../assets/icons/save_hover.png");
+                    img-pressed: @image-url("../assets/icons/save_pressed.png");
+                    img-active: @image-url("../assets/icons/save_active.png");
+                    clicked => { root.save-playlist-clicked(); }
+                }
+                PngIconButton {
+                    btn-size: 34px;
+                    active: root.shuffle-enabled;
+                    img-normal: @image-url("../assets/icons/shuffle_normal.png");
+                    img-hover: @image-url("../assets/icons/shuffle_hover.png");
+                    img-pressed: @image-url("../assets/icons/shuffle_pressed.png");
+                    img-active: @image-url("../assets/icons/shuffle_active.png");
+                    clicked => { root.shuffle-toggled(); }
+                }
+                PngIconButton {
+                    btn-size: 34px;
+                    active: root.repeat-label != "Off";
+                    img-normal: @image-url("../assets/icons/repeat_normal.png");
+                    img-hover: @image-url("../assets/icons/repeat_hover.png");
+                    img-pressed: @image-url("../assets/icons/repeat_pressed.png");
+                    img-active: @image-url("../assets/icons/repeat_active.png");
+                    clicked => { root.repeat-cycled(); }
+                }
+                PngIconButton {
+                    btn-size: 34px;
+                    img-normal: @image-url("../assets/icons/trash_normal.png");
+                    img-hover: @image-url("../assets/icons/trash_hover.png");
+                    img-pressed: @image-url("../assets/icons/trash_pressed.png");
+                    img-active: @image-url("../assets/icons/trash_active.png");
+                    clicked => { root.clear-clicked(); }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 6px;
+            LineEdit {
+                placeholder-text: "Buscar série ou episódio...";
+                text <=> root.search-query;
+                edited(val) => { root.search-changed(val); }
+                horizontal-stretch: 1;
+            }
+            FluentButton {
+                text: "A-Z";
+                clicked => { root.sort-clicked(); }
+            }
+            FluentButton {
+                text: "+Pasta";
+                clicked => { root.add-folder-clicked(); }
+            }
+        }
+
+        Rectangle {
+            vertical-stretch: 1;
+            background: Theme.surface;
+            border-radius: 10px;
+            border-width: 1px;
+            border-color: Theme.border;
+            clip: true;
+
+            if root.items.length == 0 : VerticalLayout {
+                alignment: center;
+                spacing: 8px;
+                Text {
+                    text: "Sua playlist está vazia";
+                    color: Theme.muted;
+                    font-size: 13px;
+                    horizontal-alignment: center;
+                }
+                Text {
+                    text: "Adicione vídeos, uma pasta ou abra um .m3u8";
+                    color: Theme.muted.with-alpha(0.7);
+                    font-size: 11px;
+                    horizontal-alignment: center;
+                }
+            }
+
+            if root.items.length > 0 : ScrollView {
+                VerticalLayout {
+                    padding: 6px;
+                    spacing: 4px;
+                    for row in root.items : Rectangle {
+                        height: 40px;
+                        border-radius: 7px;
+                        border-width: row.active ? 1px : 0px;
+                        border-color: Theme.accent.with-alpha(0.7);
+                        background: row.active ? Theme.accent-strong.with-alpha(0.32)
+                                  : (item-ta.has-hover ? Theme.elevated : transparent);
+
+                        HorizontalLayout {
+                            padding-left: 10px;
+                            padding-right: 6px;
+                            spacing: 8px;
+
+                            Text {
+                                text: row.active ? "▶" : (row.index + 1) + ".";
+                                color: row.active ? Theme.accent : Theme.muted;
+                                font-size: 11px;
+                                width: 22px;
+                                vertical-alignment: center;
+                            }
+                            Text {
+                                text: row.title;
+                                color: Theme.text;
+                                font-size: 12px;
+                                font-weight: row.active ? 700 : 400;
+                                vertical-alignment: center;
+                                horizontal-stretch: 1;
+                                overflow: elide;
+                            }
+                            Text {
+                                text: row.duration;
+                                color: Theme.muted;
+                                font-size: 10px;
+                                vertical-alignment: center;
+                            }
+                            FluentButton {
+                                text: "×";
+                                min-h: 24px;
+                                min-width: 24px;
+                                clicked => { root.item-removed(row.index); }
+                            }
+                        }
+
+                        item-ta := TouchArea {
+                            mouse-cursor: pointer;
+                            x: 0px;
+                            width: parent.width - 34px;
+                            clicked => { root.item-selected(row.index); }
+                        }
+                    }
+                }
+            }
+        }
+
+        Text {
+            text: "Repetição: " + root.repeat-label + " • Formatos: .m3u / .m3u8 / .xspf / .json";
+            color: Theme.muted;
+            font-size: 10px;
+            horizontal-alignment: center;
+        }
+    }
+}

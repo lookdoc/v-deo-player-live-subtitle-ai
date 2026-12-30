@@ -1,0 +1,893 @@
+import { LineEdit, ScrollView } from "std-widgets.slint";
+import { Theme, PlaylistRowData, ShortcutRowData, SkinRowData } from "theme.slint";
+import { PngIconButton, FluentButton, TogglePill, FluentSlider, EqBandSlider } from "components.slint";
+export { Theme } from "theme.slint";
+export { PlaylistWindow } from "playlist.slint";
+
+export component MainWindow inherits Window {
+    title: "CineSub AI — Video Player";
+    icon: @image-url("../assets/branding/logo-64.png");
+    preferred-width: 1280px;
+    preferred-height: 760px;
+    min-width: 920px;
+    min-height: 580px;
+    background: Theme.bg;
+
+    // Playback state
+    in-out property <bool> is-playing: false;
+    in-out property <bool> is-muted: false;
+    in-out property <float> volume: 85.0;
+    in-out property <float> progress: 0.0;
+    in-out property <float> duration: 142.0;
+    in-out property <string> current-time: "00:00";
+    in-out property <string> total-time: "02:22";
+    in-out property <string> media-title: "CineSub AI — Nenhum vídeo carregado (Modo Preview)";
+    in-out property <string> backend-badge: "libmpv • HW: auto-safe";
+    in-out property <string> toast-message: "";
+
+    // Subtitles state
+    in-out property <string> subtitle-primary: "Bem-vindo ao CineSub AI — legendas neurais locais em tempo real.";
+    in-out property <string> subtitle-secondary: "Welcome to CineSub AI — local neural subtitles in real time.";
+    in-out property <bool> ai-enabled: true;
+    in-out property <bool> dual-subs: true;
+    in-out property <int> sub-font-size: 24;
+    in-out property <string> target-lang: "pt";
+    in-out property <string> hw-cpu: "Detectando...";
+    in-out property <string> hw-ram: "-- GB";
+    in-out property <string> hw-gpu: "Detectando GPU...";
+    in-out property <string> hw-tier: "Balanceado";
+    in-out property <string> hw-whisper-rec: "small (q5_1)";
+    in-out property <string> hw-trans-rec: "NLLB-200 600M (INT8)";
+    in-out property <string> hw-reason: "";
+
+    // Equalizer state (10 bands)
+    in-out property <bool> eq-enabled: false;
+    in-out property <string> eq-preset: "Flat";
+    in-out property <float> eq-preamp: 0.0;
+    in-out property <float> eq-b0: 0;
+    in-out property <float> eq-b1: 0;
+    in-out property <float> eq-b2: 0;
+    in-out property <float> eq-b3: 0;
+    in-out property <float> eq-b4: 0;
+    in-out property <float> eq-b5: 0;
+    in-out property <float> eq-b6: 0;
+    in-out property <float> eq-b7: 0;
+    in-out property <float> eq-b8: 0;
+    in-out property <float> eq-b9: 0;
+
+    // Video controls state
+    in-out property <float> playback-speed: 1.0;
+    in-out property <float> v-brightness: 0;
+    in-out property <float> v-contrast: 0;
+    in-out property <float> v-saturation: 0;
+    in-out property <float> v-gamma: 0;
+    in-out property <float> v-hue: 0;
+    in-out property <string> hwdec-mode: "auto-safe";
+    in-out property <string> aspect-ratio: "auto";
+    in-out property <float> sub-delay-ms: 0;
+    in-out property <float> audio-delay-ms: 0;
+
+    // Side drawer tab: "" (closed), "playlist", "eq", "controls", "ai", "skins", "shortcuts"
+    in-out property <string> active-drawer: "";
+    in-out property <bool> floating-playlist-open: false;
+    in-out property <bool> is-fullscreen: false;
+    in-out property <bool> shuffle-enabled: false;
+    in-out property <string> repeat-label: "Off";
+
+    // Collections
+    in property <[PlaylistRowData]> playlist-items: [];
+    in property <[SkinRowData]> skins: [];
+    in property <[ShortcutRowData]> shortcuts: [];
+    in-out property <string> playlist-search: "";
+
+    // Callbacks
+    callback open-file-clicked();
+    callback open-folder-clicked();
+    callback open-playlist-clicked();
+    callback save-playlist-clicked();
+    callback toggle-play-clicked();
+    callback stop-clicked();
+    callback prev-clicked();
+    callback next-clicked();
+    callback seek-changed(float);
+    callback volume-changed(float);
+    callback mute-clicked();
+    callback screenshot-clicked();
+    callback loop-ab-clicked();
+    callback fullscreen-clicked();
+    callback toggle-drawer(string);
+    callback toggle-floating-playlist();
+    callback export-srt-clicked();
+    callback apply-eq-preset(string);
+    callback eq-changed();
+    callback video-controls-changed();
+    callback reset-video-controls();
+    callback set-hwdec(string);
+    callback set-aspect-ratio(string);
+    callback set-target-lang(string);
+    callback ai-settings-changed();
+    callback select-skin(string);
+    callback shortcut-updated(string, string);
+    callback reset-shortcuts();
+    callback playlist-item-selected(int);
+    callback playlist-item-removed(int);
+    callback playlist-clear();
+    callback playlist-sort();
+    callback playlist-shuffle();
+    callback playlist-repeat();
+    callback playlist-search-changed(string);
+
+    VerticalLayout {
+        spacing: 0px;
+
+        // Top Windows 11 Fluent Header Bar
+        Rectangle {
+            height: 52px;
+            background: Theme.surface;
+            border-width: 1px;
+            border-color: Theme.border;
+
+            HorizontalLayout {
+                padding-left: 14px;
+                padding-right: 12px;
+                spacing: 10px;
+
+                Image {
+                    width: 28px;
+                    height: 28px;
+                    y: (parent.height - self.height) / 2;
+                    source: @image-url("../assets/branding/logo-64.png");
+                    image-fit: contain;
+                }
+
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 1px;
+                    horizontal-stretch: 1;
+
+                    Text {
+                        text: root.media-title;
+                        color: Theme.text;
+                        font-size: 13px;
+                        font-weight: 600;
+                        overflow: elide;
+                    }
+                    Text {
+                        text: root.backend-badge + "  •  Hardware: " + root.hw-tier;
+                        color: Theme.accent;
+                        font-size: 10px;
+                        overflow: elide;
+                    }
+                }
+
+                // Quick Drawer Action PNG Buttons
+                PngIconButton {
+                    btn-size: 34px;
+                    img-normal: @image-url("../assets/icons/open_file_normal.png");
+                    img-hover: @image-url("../assets/icons/open_file_hover.png");
+                    img-pressed: @image-url("../assets/icons/open_file_pressed.png");
+                    img-active: @image-url("../assets/icons/open_file_active.png");
+                    clicked => { root.open-file-clicked(); }
+                }
+                PngIconButton {
+                    btn-size: 34px;
+                    active: root.active-drawer == "ai";
+                    img-normal: @image-url("../assets/icons/ai_subs_normal.png");
+                    img-hover: @image-url("../assets/icons/ai_subs_hover.png");
+                    img-pressed: @image-url("../assets/icons/ai_subs_pressed.png");
+                    img-active: @image-url("../assets/icons/ai_subs_active.png");
+                    clicked => { root.toggle-drawer("ai"); }
+                }
+                PngIconButton {
+                    btn-size: 34px;
+                    active: root.active-drawer == "eq";
+                    img-normal: @image-url("../assets/icons/equalizer_normal.png");
+                    img-hover: @image-url("../assets/icons/equalizer_hover.png");
+                    img-pressed: @image-url("../assets/icons/equalizer_pressed.png");
+                    img-active: @image-url("../assets/icons/equalizer_active.png");
+                    clicked => { root.toggle-drawer("eq"); }
+                }
+                PngIconButton {
+                    btn-size: 34px;
+                    active: root.active-drawer == "controls";
+                    img-normal: @image-url("../assets/icons/controls_normal.png");
+                    img-hover: @image-url("../assets/icons/controls_hover.png");
+                    img-pressed: @image-url("../assets/icons/controls_pressed.png");
+                    img-active: @image-url("../assets/icons/controls_active.png");
+                    clicked => { root.toggle-drawer("controls"); }
+                }
+                PngIconButton {
+                    btn-size: 34px;
+                    active: root.active-drawer == "skins";
+                    img-normal: @image-url("../assets/icons/skins_normal.png");
+                    img-hover: @image-url("../assets/icons/skins_hover.png");
+                    img-pressed: @image-url("../assets/icons/skins_pressed.png");
+                    img-active: @image-url("../assets/icons/skins_active.png");
+                    clicked => { root.toggle-drawer("skins"); }
+                }
+                PngIconButton {
+                    btn-size: 34px;
+                    active: root.active-drawer == "shortcuts";
+                    img-normal: @image-url("../assets/icons/shortcuts_normal.png");
+                    img-hover: @image-url("../assets/icons/shortcuts_hover.png");
+                    img-pressed: @image-url("../assets/icons/shortcuts_pressed.png");
+                    img-active: @image-url("../assets/icons/shortcuts_active.png");
+                    clicked => { root.toggle-drawer("shortcuts"); }
+                }
+                PngIconButton {
+                    btn-size: 34px;
+                    active: root.active-drawer == "playlist";
+                    img-normal: @image-url("../assets/icons/playlist_normal.png");
+                    img-hover: @image-url("../assets/icons/playlist_hover.png");
+                    img-pressed: @image-url("../assets/icons/playlist_pressed.png");
+                    img-active: @image-url("../assets/icons/playlist_active.png");
+                    clicked => { root.toggle-drawer("playlist"); }
+                }
+                PngIconButton {
+                    btn-size: 34px;
+                    active: root.floating-playlist-open;
+                    img-normal: @image-url("../assets/icons/float_window_normal.png");
+                    img-hover: @image-url("../assets/icons/float_window_hover.png");
+                    img-pressed: @image-url("../assets/icons/float_window_pressed.png");
+                    img-active: @image-url("../assets/icons/float_window_active.png");
+                    clicked => { root.toggle-floating-playlist(); }
+                }
+            }
+        }
+
+        // Main Workspace: Video Canvas + Optional Right Side Drawer
+        HorizontalLayout {
+            vertical-stretch: 1;
+            spacing: 0px;
+
+            // Video Viewport + Live AI Subtitle Overlay
+            stage := Rectangle {
+                horizontal-stretch: 1;
+                background: #07080B;
+                clip: true;
+
+                // Cinematic backdrop / active frame canvas
+                Image {
+                    width: 100%;
+                    height: 100%;
+                    source: @image-url("../assets/branding/hero-banner.png");
+                    image-fit: cover;
+                    opacity: root.is-playing ? 0.52 : 0.78;
+                    animate opacity { duration: 300ms; }
+                }
+
+                // Subtle center emblem & action callout when idle
+                if !root.is-playing : VerticalLayout {
+                    alignment: center;
+                    spacing: 14px;
+
+                    Image {
+                        width: 96px;
+                        height: 96px;
+                        source: @image-url("../assets/branding/logo-256.png");
+                        image-fit: contain;
+                        x: (parent.width - self.width) / 2;
+                    }
+                    Text {
+                        text: "CineSub AI";
+                        color: Theme.text;
+                        font-size: 28px;
+                        font-weight: 700;
+                        horizontal-alignment: center;
+                    }
+                    Text {
+                        text: "Player nativo em Rust + libmpv • Legendas IA 100% locais e offline";
+                        color: Theme.muted;
+                        font-size: 13px;
+                        horizontal-alignment: center;
+                    }
+                    HorizontalLayout {
+                        alignment: center;
+                        spacing: 10px;
+                        FluentButton {
+                            text: "Abrir Filme / Série";
+                            primary: true;
+                            min-h: 36px;
+                            min-width: 150px;
+                            clicked => { root.open-file-clicked(); }
+                        }
+                        FluentButton {
+                            text: "Testar Demo";
+                            min-h: 36px;
+                            min-width: 110px;
+                            clicked => { root.toggle-play-clicked(); }
+                        }
+                    }
+                }
+
+                // Active toast notification pill
+                if root.toast-message != "" : Rectangle {
+                    x: 18px;
+                    y: 18px;
+                    width: 320px;
+                    height: 32px;
+                    border-radius: 8px;
+                    background: Theme.surface.with-alpha(0.88);
+                    border-width: 1px;
+                    border-color: Theme.accent.with-alpha(0.6);
+
+                    Text {
+                        text: root.toast-message;
+                        color: Theme.text;
+                        font-size: 12px;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+
+                // Live AI Subtitle Overlay (Dual-track support)
+                if root.ai-enabled && root.subtitle-primary != "" : Rectangle {
+                    x: (parent.width - self.width) / 2;
+                    y: parent.height - self.height - 26px;
+                    width: Math.min(parent.width - 64px, 780px);
+                    height: root.dual-subs && root.subtitle-secondary != "" ? 68px : 44px;
+                    border-radius: 10px;
+                    background: Theme.subtitle-bg;
+                    border-width: 1px;
+                    border-color: Theme.accent.with-alpha(0.28);
+
+                    VerticalLayout {
+                        padding-left: 18px;
+                        padding-right: 18px;
+                        padding-top: 8px;
+                        padding-bottom: 8px;
+                        alignment: center;
+                        spacing: 3px;
+
+                        Text {
+                            text: root.subtitle-primary;
+                            color: Theme.subtitle-fg;
+                            font-size: root.sub-font-size * 0.78px;
+                            font-weight: 700;
+                            horizontal-alignment: center;
+                            wrap: word-wrap;
+                        }
+                        if root.dual-subs && root.subtitle-secondary != "" : Text {
+                            text: root.subtitle-secondary;
+                            color: Theme.accent.brighter(0.25);
+                            font-size: Math.max(11, root.sub-font-size * 0.56) * 1px;
+                            horizontal-alignment: center;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+            }
+
+            // Sliding Side Drawer (EQ / Control Panel / AI Subs / Skins / Shortcuts / Playlist)
+            if root.active-drawer != "" : Rectangle {
+                width: 368px;
+                background: Theme.surface;
+                border-width: 1px;
+                border-color: Theme.border;
+
+                VerticalLayout {
+                    padding: 14px;
+                    spacing: 12px;
+
+                    // Drawer header
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Text {
+                            text: root.active-drawer == "eq" ? "Equalizador de Áudio (10 Bandas)"
+                                : (root.active-drawer == "controls" ? "Painel de Controle"
+                                : (root.active-drawer == "ai" ? "Legendas IA Local & Hardware"
+                                : (root.active-drawer == "skins" ? "Skins & Temas Visuais"
+                                : (root.active-drawer == "shortcuts" ? "Atalhos Personalizáveis"
+                                : "Playlist"))));
+                            color: Theme.text;
+                            font-size: 14px;
+                            font-weight: 700;
+                            vertical-alignment: center;
+                            horizontal-stretch: 1;
+                        }
+                        PngIconButton {
+                            btn-size: 28px;
+                            img-normal: @image-url("../assets/icons/close_normal.png");
+                            img-hover: @image-url("../assets/icons/close_hover.png");
+                            img-pressed: @image-url("../assets/icons/close_pressed.png");
+                            img-active: @image-url("../assets/icons/close_active.png");
+                            clicked => { root.toggle-drawer(""); }
+                        }
+                    }
+
+                    // === 10-BAND EQUALIZER ===
+                    if root.active-drawer == "eq" : VerticalLayout {
+                        spacing: 10px;
+                        TogglePill {
+                            label: "Ativar Equalizador";
+                            checked <=> root.eq-enabled;
+                            toggled => { root.eq-changed(); }
+                        }
+                        Text {
+                            text: "Presets rápidos (" + root.eq-preset + ")";
+                            color: Theme.muted;
+                            font-size: 11px;
+                        }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            FluentButton { text: "Flat"; active: root.eq-preset == "Flat"; clicked => { root.apply-eq-preset("Flat"); } }
+                            FluentButton { text: "Cinema"; active: root.eq-preset == "Cinema"; clicked => { root.apply-eq-preset("Cinema"); } }
+                            FluentButton { text: "Voz"; active: root.eq-preset == "Diálogo / Voz"; clicked => { root.apply-eq-preset("Diálogo / Voz"); } }
+                        }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            FluentButton { text: "Bass"; active: root.eq-preset == "Bass Boost"; clicked => { root.apply-eq-preset("Bass Boost"); } }
+                            FluentButton { text: "Noturno"; active: root.eq-preset == "Modo Noturno"; clicked => { root.apply-eq-preset("Modo Noturno"); } }
+                            FluentButton { text: "Rock"; active: root.eq-preset == "Rock"; clicked => { root.apply-eq-preset("Rock"); } }
+                            FluentButton { text: "Eletr."; active: root.eq-preset == "Eletrônica"; clicked => { root.apply-eq-preset("Eletrônica"); } }
+                        }
+
+                        Rectangle {
+                            background: Theme.elevated;
+                            border-radius: 10px;
+                            border-width: 1px;
+                            border-color: Theme.border;
+                            height: 184px;
+
+                            HorizontalLayout {
+                                padding: 8px;
+                                spacing: 4px;
+                                alignment: space-between;
+                                EqBandSlider { freq-label: "31"; value <=> root.eq-b0; changed => { root.eq-changed(); } }
+                                EqBandSlider { freq-label: "62"; value <=> root.eq-b1; changed => { root.eq-changed(); } }
+                                EqBandSlider { freq-label: "125"; value <=> root.eq-b2; changed => { root.eq-changed(); } }
+                                EqBandSlider { freq-label: "250"; value <=> root.eq-b3; changed => { root.eq-changed(); } }
+                                EqBandSlider { freq-label: "500"; value <=> root.eq-b4; changed => { root.eq-changed(); } }
+                                EqBandSlider { freq-label: "1k"; value <=> root.eq-b5; changed => { root.eq-changed(); } }
+                                EqBandSlider { freq-label: "2k"; value <=> root.eq-b6; changed => { root.eq-changed(); } }
+                                EqBandSlider { freq-label: "4k"; value <=> root.eq-b7; changed => { root.eq-changed(); } }
+                                EqBandSlider { freq-label: "8k"; value <=> root.eq-b8; changed => { root.eq-changed(); } }
+                                EqBandSlider { freq-label: "16k"; value <=> root.eq-b9; changed => { root.eq-changed(); } }
+                            }
+                        }
+
+                        Text { text: "Pré-amplificador: " + Math.round(root.eq-preamp) + " dB"; color: Theme.muted; font-size: 11px; }
+                        FluentSlider { minimum: -12; maximum: 12; value <=> root.eq-preamp; changed => { root.eq-changed(); } }
+                    }
+
+                    // === VIDEO & AUDIO CONTROL PANEL ===
+                    if root.active-drawer == "controls" : ScrollView {
+                        VerticalLayout {
+                            spacing: 10px;
+
+                            Text { text: "Aceleração por Hardware (" + root.hwdec-mode + ")"; color: Theme.muted; font-size: 11px; }
+                            HorizontalLayout {
+                                spacing: 5px;
+                                FluentButton { text: "Auto"; active: root.hwdec-mode == "auto-safe"; clicked => { root.set-hwdec("auto-safe"); } }
+                                FluentButton { text: "D3D11"; active: root.hwdec-mode == "d3d11va"; clicked => { root.set-hwdec("d3d11va"); } }
+                                FluentButton { text: "NVDEC"; active: root.hwdec-mode == "nvdec"; clicked => { root.set-hwdec("nvdec"); } }
+                                FluentButton { text: "VAAPI"; active: root.hwdec-mode == "vaapi"; clicked => { root.set-hwdec("vaapi"); } }
+                            }
+
+                            Text { text: "Velocidade: " + Math.round(root.playback-speed * 100) / 100 + "x"; color: Theme.text; font-size: 11px; }
+                            FluentSlider { minimum: 0.25; maximum: 3.0; value <=> root.playback-speed; changed => { root.video-controls-changed(); } }
+
+                            Text { text: "Brilho: " + Math.round(root.v-brightness); color: Theme.text; font-size: 11px; }
+                            FluentSlider { minimum: -100; maximum: 100; value <=> root.v-brightness; changed => { root.video-controls-changed(); } }
+
+                            Text { text: "Contraste: " + Math.round(root.v-contrast); color: Theme.text; font-size: 11px; }
+                            FluentSlider { minimum: -100; maximum: 100; value <=> root.v-contrast; changed => { root.video-controls-changed(); } }
+
+                            Text { text: "Saturação: " + Math.round(root.v-saturation); color: Theme.text; font-size: 11px; }
+                            FluentSlider { minimum: -100; maximum: 100; value <=> root.v-saturation; changed => { root.video-controls-changed(); } }
+
+                            Text { text: "Gama: " + Math.round(root.v-gamma); color: Theme.text; font-size: 11px; }
+                            FluentSlider { minimum: -100; maximum: 100; value <=> root.v-gamma; changed => { root.video-controls-changed(); } }
+
+                            Text { text: "Matiz (Hue): " + Math.round(root.v-hue); color: Theme.text; font-size: 11px; }
+                            FluentSlider { minimum: -100; maximum: 100; value <=> root.v-hue; changed => { root.video-controls-changed(); } }
+
+                            Text { text: "Proporção de Tela (" + root.aspect-ratio + ")"; color: Theme.muted; font-size: 11px; }
+                            HorizontalLayout {
+                                spacing: 5px;
+                                FluentButton { text: "Auto"; active: root.aspect-ratio == "auto"; clicked => { root.set-aspect-ratio("auto"); } }
+                                FluentButton { text: "16:9"; active: root.aspect-ratio == "16:9"; clicked => { root.set-aspect-ratio("16:9"); } }
+                                FluentButton { text: "21:9"; active: root.aspect-ratio == "21:9"; clicked => { root.set-aspect-ratio("21:9"); } }
+                                FluentButton { text: "4:3"; active: root.aspect-ratio == "4:3"; clicked => { root.set-aspect-ratio("4:3"); } }
+                            }
+
+                            Text { text: "Atraso de Áudio: " + Math.round(root.audio-delay-ms) + " ms"; color: Theme.text; font-size: 11px; }
+                            FluentSlider { minimum: -3000; maximum: 3000; value <=> root.audio-delay-ms; changed => { root.video-controls-changed(); } }
+
+                            Text { text: "Atraso de Legenda: " + Math.round(root.sub-delay-ms) + " ms"; color: Theme.text; font-size: 11px; }
+                            FluentSlider { minimum: -5000; maximum: 5000; value <=> root.sub-delay-ms; changed => { root.video-controls-changed(); } }
+
+                            FluentButton {
+                                text: "Restaurar Padrões de Vídeo";
+                                clicked => { root.reset-video-controls(); }
+                            }
+                        }
+                    }
+
+                    // === AI LOCAL SUBTITLES & HARDWARE PROBE ===
+                    if root.active-drawer == "ai" : ScrollView {
+                        VerticalLayout {
+                            spacing: 10px;
+
+                            Rectangle {
+                                background: Theme.elevated;
+                                border-radius: 10px;
+                                border-width: 1px;
+                                border-color: Theme.accent.with-alpha(0.45);
+
+                                VerticalLayout {
+                                    padding: 12px;
+                                    spacing: 4px;
+                                    Text { text: "HARDWARE DETECTADO"; color: Theme.accent; font-size: 10px; font-weight: 700; }
+                                    Text { text: root.hw-cpu; color: Theme.text; font-size: 12px; font-weight: 600; wrap: word-wrap; }
+                                    Text { text: "RAM: " + root.hw-ram + "  •  GPU: " + root.hw-gpu; color: Theme.muted; font-size: 11px; wrap: word-wrap; }
+                                    Text { text: "Perfil: " + root.hw-tier; color: Theme.success; font-size: 11px; font-weight: 700; }
+                                    Text { text: "ASR: " + root.hw-whisper-rec; color: Theme.text; font-size: 11px; }
+                                    Text { text: "Tradutor: " + root.hw-trans-rec; color: Theme.text; font-size: 11px; }
+                                    Text { text: root.hw-reason; color: Theme.muted; font-size: 10px; wrap: word-wrap; }
+                                }
+                            }
+
+                            TogglePill {
+                                label: "Legendas IA Ativas";
+                                checked <=> root.ai-enabled;
+                                toggled => { root.ai-settings-changed(); }
+                            }
+                            TogglePill {
+                                label: "Legenda Dupla (Traduzida + Original)";
+                                checked <=> root.dual-subs;
+                                toggled => { root.ai-settings-changed(); }
+                            }
+
+                            Text { text: "Idioma de destino (" + root.target-lang + ")"; color: Theme.muted; font-size: 11px; }
+                            HorizontalLayout {
+                                spacing: 5px;
+                                FluentButton { text: "PT-BR"; active: root.target-lang == "pt"; clicked => { root.set-target-lang("pt"); } }
+                                FluentButton { text: "EN"; active: root.target-lang == "en"; clicked => { root.set-target-lang("en"); } }
+                                FluentButton { text: "ES"; active: root.target-lang == "es"; clicked => { root.set-target-lang("es"); } }
+                                FluentButton { text: "FR"; active: root.target-lang == "fr"; clicked => { root.set-target-lang("fr"); } }
+                            }
+
+                            Text { text: "Tamanho da legenda: " + root.sub-font-size + " px"; color: Theme.text; font-size: 11px; }
+                            FluentSlider {
+                                minimum: 14;
+                                maximum: 42;
+                                value: root.sub-font-size;
+                                changed(v) => {
+                                    root.sub-font-size = Math.round(v);
+                                    root.ai-settings-changed();
+                                }
+                            }
+
+                            FluentButton {
+                                text: "Exportar Legenda .SRT ao lado do vídeo";
+                                primary: true;
+                                min-h: 36px;
+                                clicked => { root.export-srt-clicked(); }
+                            }
+                        }
+                    }
+
+                    // === SKINS & THEMES ===
+                    if root.active-drawer == "skins" : ScrollView {
+                        VerticalLayout {
+                            spacing: 10px;
+                            for skin in root.skins : Rectangle {
+                                border-radius: 10px;
+                                border-width: skin.active ? 2px : 1px;
+                                border-color: skin.active ? skin.accent : Theme.border;
+                                background: Theme.elevated;
+
+                                VerticalLayout {
+                                    padding: 8px;
+                                    spacing: 6px;
+                                    Image {
+                                        height: 110px;
+                                        width: 100%;
+                                        source: skin.preview;
+                                        image-fit: cover;
+                                    }
+                                    HorizontalLayout {
+                                        spacing: 8px;
+                                        VerticalLayout {
+                                            horizontal-stretch: 1;
+                                            Text { text: skin.name; color: Theme.text; font-size: 12px; font-weight: 700; }
+                                            Text { text: skin.description; color: Theme.muted; font-size: 10px; wrap: word-wrap; }
+                                        }
+                                        FluentButton {
+                                            text: skin.active ? "Ativa" : "Aplicar";
+                                            primary: !skin.active;
+                                            active: skin.active;
+                                            clicked => { root.select-skin(skin.id); }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // === CUSTOMIZABLE SHORTCUTS ===
+                    if root.active-drawer == "shortcuts" : VerticalLayout {
+                        spacing: 8px;
+                        vertical-stretch: 1;
+
+                        Text {
+                            text: "Edite qualquer atalho e pressione Enter para salvar.";
+                            color: Theme.muted;
+                            font-size: 11px;
+                        }
+
+                        ScrollView {
+                            vertical-stretch: 1;
+                            VerticalLayout {
+                                spacing: 5px;
+                                for row in root.shortcuts : Rectangle {
+                                    height: 36px;
+                                    border-radius: 7px;
+                                    background: Theme.elevated;
+                                    HorizontalLayout {
+                                        padding-left: 10px;
+                                        padding-right: 6px;
+                                        spacing: 8px;
+                                        Text {
+                                            text: row.label;
+                                            color: Theme.text;
+                                            font-size: 11px;
+                                            vertical-alignment: center;
+                                            horizontal-stretch: 1;
+                                            overflow: elide;
+                                        }
+                                        LineEdit {
+                                            width: 112px;
+                                            text: row.binding;
+                                            accepted(val) => { root.shortcut-updated(row.id, val); }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        FluentButton {
+                            text: "Restaurar Atalhos Padrão";
+                            clicked => { root.reset-shortcuts(); }
+                        }
+                    }
+
+                    // === DOCKED PLAYLIST ===
+                    if root.active-drawer == "playlist" : VerticalLayout {
+                        spacing: 8px;
+                        vertical-stretch: 1;
+
+                        HorizontalLayout {
+                            spacing: 6px;
+                            FluentButton { text: "+Vídeo"; primary: true; clicked => { root.open-file-clicked(); } }
+                            FluentButton { text: "+Pasta"; clicked => { root.open-folder-clicked(); } }
+                            FluentButton { text: "Abrir"; clicked => { root.open-playlist-clicked(); } }
+                            FluentButton { text: "Salvar"; clicked => { root.save-playlist-clicked(); } }
+                        }
+
+                        HorizontalLayout {
+                            spacing: 6px;
+                            LineEdit {
+                                placeholder-text: "Filtrar episódios...";
+                                text <=> root.playlist-search;
+                                edited(v) => { root.playlist-search-changed(v); }
+                                horizontal-stretch: 1;
+                            }
+                            FluentButton { text: "A-Z"; clicked => { root.playlist-sort(); } }
+                            FluentButton { text: "Destacar"; clicked => { root.toggle-floating-playlist(); } }
+                        }
+
+                        ScrollView {
+                            vertical-stretch: 1;
+                            VerticalLayout {
+                                spacing: 4px;
+                                for row in root.playlist-items : Rectangle {
+                                    height: 36px;
+                                    border-radius: 7px;
+                                    background: row.active ? Theme.accent-strong.with-alpha(0.35) : Theme.elevated;
+                                    border-width: row.active ? 1px : 0px;
+                                    border-color: Theme.accent;
+
+                                    HorizontalLayout {
+                                        padding-left: 10px;
+                                        padding-right: 6px;
+                                        spacing: 6px;
+                                        Text {
+                                            text: row.active ? "▶" : (row.index + 1) + ".";
+                                            color: row.active ? Theme.accent : Theme.muted;
+                                            font-size: 11px;
+                                            width: 22px;
+                                            vertical-alignment: center;
+                                        }
+                                        Text {
+                                            text: row.title;
+                                            color: Theme.text;
+                                            font-size: 11px;
+                                            vertical-alignment: center;
+                                            horizontal-stretch: 1;
+                                            overflow: elide;
+                                        }
+                                        FluentButton {
+                                            text: "×";
+                                            min-h: 22px;
+                                            min-width: 24px;
+                                            clicked => { root.playlist-item-removed(row.index); }
+                                        }
+                                    }
+
+                                    TouchArea {
+                                        mouse-cursor: pointer;
+                                        width: parent.width - 34px;
+                                        clicked => { root.playlist-item-selected(row.index); }
+                                    }
+                                }
+                            }
+                        }
+
+                        HorizontalLayout {
+                            spacing: 6px;
+                            FluentButton { text: root.shuffle-enabled ? "Aleatório: ON" : "Aleatório: OFF"; active: root.shuffle-enabled; clicked => { root.playlist-shuffle(); } }
+                            FluentButton { text: "Rep.: " + root.repeat-label; clicked => { root.playlist-repeat(); } }
+                            FluentButton { text: "Limpar"; clicked => { root.playlist-clear(); } }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Bottom Windows 11 Fluent Transport HUD Bar
+        Rectangle {
+            height: 88px;
+            background: Theme.surface;
+            border-width: 1px;
+            border-color: Theme.border;
+
+            VerticalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                padding-top: 8px;
+                padding-bottom: 10px;
+                spacing: 8px;
+
+                // Timeline seekbar row
+                HorizontalLayout {
+                    spacing: 10px;
+                    Text {
+                        text: root.current-time;
+                        color: Theme.muted;
+                        font-size: 11px;
+                        width: 44px;
+                        vertical-alignment: center;
+                    }
+                    FluentSlider {
+                        minimum: 0.0;
+                        maximum: Math.max(1.0, root.duration);
+                        value <=> root.progress;
+                        track-height: 5px;
+                        horizontal-stretch: 1;
+                        changed(v) => { root.seek-changed(v); }
+                    }
+                    Text {
+                        text: root.total-time;
+                        color: Theme.muted;
+                        font-size: 11px;
+                        width: 44px;
+                        horizontal-alignment: right;
+                        vertical-alignment: center;
+                    }
+                }
+
+                // Transport buttons + Volume + Extra controls
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: space-between;
+
+                    HorizontalLayout {
+                        spacing: 6px;
+                        PngIconButton {
+                            btn-size: 36px;
+                            img-normal: @image-url("../assets/icons/prev_normal.png");
+                            img-hover: @image-url("../assets/icons/prev_hover.png");
+                            img-pressed: @image-url("../assets/icons/prev_pressed.png");
+                            img-active: @image-url("../assets/icons/prev_active.png");
+                            clicked => { root.prev-clicked(); }
+                        }
+                        PngIconButton {
+                            btn-size: 42px;
+                            active: root.is-playing;
+                            img-normal: root.is-playing ? @image-url("../assets/icons/pause_normal.png") : @image-url("../assets/icons/play_normal.png");
+                            img-hover: root.is-playing ? @image-url("../assets/icons/pause_hover.png") : @image-url("../assets/icons/play_hover.png");
+                            img-pressed: root.is-playing ? @image-url("../assets/icons/pause_pressed.png") : @image-url("../assets/icons/play_pressed.png");
+                            img-active: root.is-playing ? @image-url("../assets/icons/pause_active.png") : @image-url("../assets/icons/play_active.png");
+                            clicked => { root.toggle-play-clicked(); }
+                        }
+                        PngIconButton {
+                            btn-size: 36px;
+                            img-normal: @image-url("../assets/icons/stop_normal.png");
+                            img-hover: @image-url("../assets/icons/stop_hover.png");
+                            img-pressed: @image-url("../assets/icons/stop_pressed.png");
+                            img-active: @image-url("../assets/icons/stop_active.png");
+                            clicked => { root.stop-clicked(); }
+                        }
+                        PngIconButton {
+                            btn-size: 36px;
+                            img-normal: @image-url("../assets/icons/next_normal.png");
+                            img-hover: @image-url("../assets/icons/next_hover.png");
+                            img-pressed: @image-url("../assets/icons/next_pressed.png");
+                            img-active: @image-url("../assets/icons/next_active.png");
+                            clicked => { root.next-clicked(); }
+                        }
+                    }
+
+                    // Center quick tools
+                    HorizontalLayout {
+                        spacing: 6px;
+                        PngIconButton {
+                            btn-size: 32px;
+                            img-normal: @image-url("../assets/icons/loop_ab_normal.png");
+                            img-hover: @image-url("../assets/icons/loop_ab_hover.png");
+                            img-pressed: @image-url("../assets/icons/loop_ab_pressed.png");
+                            img-active: @image-url("../assets/icons/loop_ab_active.png");
+                            clicked => { root.loop-ab-clicked(); }
+                        }
+                        PngIconButton {
+                            btn-size: 32px;
+                            img-normal: @image-url("../assets/icons/screenshot_normal.png");
+                            img-hover: @image-url("../assets/icons/screenshot_hover.png");
+                            img-pressed: @image-url("../assets/icons/screenshot_pressed.png");
+                            img-active: @image-url("../assets/icons/screenshot_active.png");
+                            clicked => { root.screenshot-clicked(); }
+                        }
+                        PngIconButton {
+                            btn-size: 32px;
+                            img-normal: @image-url("../assets/icons/srt_export_normal.png");
+                            img-hover: @image-url("../assets/icons/srt_export_hover.png");
+                            img-pressed: @image-url("../assets/icons/srt_export_pressed.png");
+                            img-active: @image-url("../assets/icons/srt_export_active.png");
+                            clicked => { root.export-srt-clicked(); }
+                        }
+                    }
+
+                    // Volume + Fullscreen
+                    HorizontalLayout {
+                        spacing: 8px;
+                        PngIconButton {
+                            btn-size: 34px;
+                            active: root.is-muted;
+                            img-normal: root.is-muted ? @image-url("../assets/icons/mute_normal.png") : @image-url("../assets/icons/volume_normal.png");
+                            img-hover: root.is-muted ? @image-url("../assets/icons/mute_hover.png") : @image-url("../assets/icons/volume_hover.png");
+                            img-pressed: root.is-muted ? @image-url("../assets/icons/mute_pressed.png") : @image-url("../assets/icons/volume_pressed.png");
+                            img-active: root.is-muted ? @image-url("../assets/icons/mute_active.png") : @image-url("../assets/icons/volume_active.png");
+                            clicked => { root.mute-clicked(); }
+                        }
+                        FluentSlider {
+                            width: 110px;
+                            y: (parent.height - self.height) / 2;
+                            minimum: 0.0;
+                            maximum: 150.0;
+                            value <=> root.volume;
+                            changed(v) => { root.volume-changed(v); }
+                        }
+                        Text {
+                            text: Math.round(root.volume) + "%";
+                            color: Theme.muted;
+                            font-size: 11px;
+                            width: 34px;
+                            vertical-alignment: center;
+                        }
+                        PngIconButton {
+                            btn-size: 34px;
+                            active: root.is-fullscreen;
+                            img-normal: @image-url("../assets/icons/fullscreen_normal.png");
+                            img-hover: @image-url("../assets/icons/fullscreen_hover.png");
+                            img-pressed: @image-url("../assets/icons/fullscreen_pressed.png");
+                            img-active: @image-url("../assets/icons/fullscreen_active.png");
+                            clicked => { root.fullscreen-clicked(); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

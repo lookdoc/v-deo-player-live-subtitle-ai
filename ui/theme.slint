@@ -1,0 +1,38 @@
+export global Theme {
+    in-out property <string> skin-id: "windows-fluent";
+    in-out property <color> bg: #0D0F14;
+    in-out property <color> surface: #161922;
+    in-out property <color> elevated: #1F2430;
+    in-out property <color> accent: #4CC2FF;
+    in-out property <color> accent-strong: #0078D4;
+    in-out property <color> text: #F3F6FA;
+    in-out property <color> muted: #98A4B8;
+    in-out property <color> border: #2A3140;
+    in-out property <color> subtitle-fg: #FFFFFF;
+    in-out property <color> subtitle-bg: #000000B0;
+    in-out property <color> danger: #FF5F6D;
+    in-out property <color> success: #3DD68C;
+}
+
+export struct PlaylistRowData {
+    index: int,
+    title: string,
+    duration: string,
+    active: bool,
+}
+
+export struct ShortcutRowData {
+    id: string,
+    label: string,
+    binding: string,
+}
+
+export struct SkinRowData {
+    id: string,
+    name: string,
+    description: string,
+    accent: color,
+    bg: color,
+    active: bool,
+    preview: image,
+}

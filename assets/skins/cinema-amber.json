@@ -1,0 +1,15 @@
+{
+  "id": "cinema-amber",
+  "name": "Cinema Amber",
+  "description": "Visual clássico de sala de cinema com tons âmbar quentes.",
+  "bg": "#0E0C0B",
+  "surface": "#181412",
+  "elevated": "#241E1A",
+  "accent": "#FFB547",
+  "accent_strong": "#D97706",
+  "text": "#FAF5EE",
+  "muted": "#B4A394",
+  "border": "#362C26",
+  "subtitle_fg": "#FFE8B8",
+  "subtitle_bg": "#000000C0"
+}

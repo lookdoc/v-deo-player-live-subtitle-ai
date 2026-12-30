@@ -1,0 +1,15 @@
+{
+  "id": "windows-fluent",
+  "name": "Windows 11 Dark Fluent",
+  "description": "Paleta escura oficial estilo Windows 11 com destaque ciano-azul Fluent.",
+  "bg": "#0D0F14",
+  "surface": "#161922",
+  "elevated": "#1F2430",
+  "accent": "#4CC2FF",
+  "accent_strong": "#0078D4",
+  "text": "#F3F6FA",
+  "muted": "#98A4B8",
+  "border": "#2A3140",
+  "subtitle_fg": "#FFFFFF",
+  "subtitle_bg": "#000000B0"
+}

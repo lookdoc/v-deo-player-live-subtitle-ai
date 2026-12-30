@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <title>CineSub AI — Player de Vídeo em Rust com Legendas IA Locais</title>
+  <meta name="description" content="Player de vídeo profissional estilo Windows 11 Dark Fluent feito em Rust + Slint + libmpv com legendas IA 100% locais (Whisper + TranslateGemma/NLLB), equalizador de 10 bandas, skins e playlist flutuante." />
+  <link rel="icon" type="image/png" href="assets/logo.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <nav class="nav-wrap" aria-label="Navegação principal">
+      <a href="#top" class="brand">
+        <img src="assets/logo.png" alt="CineSub AI" width="34" height="34" />
+        <span>CineSub <strong>AI</strong></span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="#preview">Preview</a></li>
+        <li><a href="#features">Recursos</a></li>
+        <li><a href="#hardware">Hardware IA</a></li>
+        <li><a href="#skins">Skins</a></li>
+        <li><a href="#download">Download</a></li>
+      </ul>
+      <a class="btn btn-primary btn-sm" href="https://github.com/lookdoc/v-deo-player-live-subtitle-ai" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="hero-bg" aria-hidden="true"></div>
+      <div class="hero-inner">
+        <div class="pill-badge">Rust Native • Slint 1.19 • libmpv • 100% Offline</div>
+        <div class="hero-title-row">
+          <img src="assets/logo.png" alt="" class="hero-logo" width="76" height="76" />
+          <h1>CineSub <span class="accent-grad">AI</span></h1>
+        </div>
+        <p class="hero-lead">
+          O player de vídeo desktop profissional para <strong>séries e filmes</strong> — sem depender do VLC.
+          Gera legendas locais com detecção automática de hardware, equalizador de 10 bandas, skins modernas,
+          playlist flutuante e instalador Windows <code>.exe</code>.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://github.com/lookdoc/v-deo-player-live-subtitle-ai/actions/workflows/build.yml" target="_blank" rel="noopener">
+            Baixar Instalador Windows (.exe)
+          </a>
+          <a class="btn btn-ghost" href="#preview">
+            Testar Preview Interativo
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Mock Player Showcase -->
+    <section id="preview" class="section">
+      <div class="section-head">
+        <h2>Interface Real — Teste os Botões PNG, Equalizador &amp; Skins</h2>
+        <p>Experimente os sprites PNG originais com efeito ao clique, legendas duplas e troca de skin em tempo real.</p>
+      </div>
+
+      <div class="mock-player" id="mockPlayer">
+        <div class="mp-topbar">
+          <div class="mp-brand">
+            <img src="assets/logo.png" width="22" height="22" alt="" />
+            <div>
+              <div class="mp-title">The.Horizon.S01E04.2160p.HDR.mkv</div>
+              <div class="mp-sub">libmpv • HW: D3D11VA • Lookahead IA Local Ativo</div>
+            </div>
+          </div>
+          <div class="mp-top-actions" role="tablist" aria-label="Painéis do player">
+            <button type="button" class="png-btn active" role="tab" aria-selected="true" aria-controls="panel-ai" data-tab="ai" title="Legendas IA">
+              <img data-icon="ai_subs" src="assets/ai_subs_active.png" alt="Legendas IA" />
+            </button>
+            <button type="button" class="png-btn" role="tab" aria-selected="false" aria-controls="panel-eq" data-tab="eq" title="Equalizador 10 Bandas">
+              <img data-icon="equalizer" src="assets/equalizer_normal.png" alt="Equalizador" />
+            </button>
+            <button type="button" class="png-btn" role="tab" aria-selected="false" aria-controls="panel-skins" data-tab="skins" title="Skins & Temas">
+              <img data-icon="skins" src="assets/skins_normal.png" alt="Skins" />
+            </button>
+            <button type="button" class="png-btn" role="tab" aria-selected="false" aria-controls="panel-playlist" data-tab="playlist" title="Playlist Flutuante">
+              <img data-icon="playlist" src="assets/playlist_normal.png" alt="Playlist" />
+            </button>
+          </div>
+        </div>
+
+        <div class="mp-body">
+          <div class="mp-stage">
+            <img src="assets/hero-banner.png" alt="Preview cinematográfico do player CineSub AI" class="mp-frame" />
+            <div class="mp-status-pill" id="mpToast">Hardware detectado: Perfil Ultra</div>
+            <div class="mp-subtitle-box" id="mpSubBox">
+              <div class="mp-sub-pt" id="mpSubPt">Bem-vindo ao CineSub AI — legendas neurais locais em tempo real.</div>
+              <div class="mp-sub-en" id="mpSubEn">Welcome to CineSub AI — local neural subtitles in real time.</div>
+            </div>
+          </div>
+
+          <aside class="mp-drawer">
+            <div id="panel-ai" role="tabpanel" class="drawer-panel active">
+              <h3>Legendas IA Local</h3>
+              <div class="hw-card">
+                <span class="badge-green">DETECÇÃO AUTOMÁTICA</span>
+                <p><strong>Whisper:</strong> <span id="mockWhisper">large-v3-turbo (q5_0)</span></p>
+                <p><strong>Tradutor:</strong> <span id="mockTrans">TranslateGemma-4B (Q4_K_M)</span></p>
+              </div>
+              <label class="toggle-row">
+                <span>Legenda Dupla (PT-BR + Original)</span>
+                <input type="checkbox" id="dualToggle" checked />
+              </label>
+              <button type="button" class="btn btn-primary btn-block" id="cycleSubBtn">Simular próxima fala</button>
+            </div>
+
+            <div id="panel-eq" role="tabpanel" class="drawer-panel" hidden>
+              <h3>Equalizador 10 Bandas</h3>
+              <div class="preset-row">
+                <button type="button" class="chip" data-preset="flat">Flat</button>
+                <button type="button" class="chip active" data-preset="cinema">Cinema</button>
+                <button type="button" class="chip" data-preset="voice">Voz</button>
+                <button type="button" class="chip" data-preset="bass">Bass</button>
+              </div>
+              <div class="eq-bars" id="eqBars" aria-label="Bandas do equalizador"></div>
+            </div>
+
+            <div id="panel-skins" role="tabpanel" class="drawer-panel" hidden>
+              <h3>Skins Personalizáveis</h3>
+              <div class="skin-mini-list">
+                <button type="button" class="skin-btn active" data-skin="windows-fluent">Windows 11 Dark Fluent</button>
+                <button type="button" class="skin-btn" data-skin="midnight-obsidian">Midnight Obsidian</button>
+                <button type="button" class="skin-btn" data-skin="arctic-slate">Arctic Slate</button>
+                <button type="button" class="skin-btn" data-skin="cinema-amber">Cinema Amber</button>
+              </div>
+            </div>
+
+            <div id="panel-playlist" role="tabpanel" class="drawer-panel" hidden>
+              <h3>Playlist Flutuante (.m3u8)</h3>
+              <ul class="pl-list">
+                <li class="active">▶ The Horizon S01E01 — 44:12</li>
+                <li>2. The Horizon S01E02 — 46:05</li>
+                <li>3. The Horizon S01E03 — 43:50</li>
+                <li>4. The Horizon S01E04 — 48:21</li>
+              </ul>
+            </div>
+          </aside>
+        </div>
+
+        <div class="mp-hud">
+          <div class="mp-timeline">
+            <span id="mpTimeCur">00:18</span>
+            <input type="range" id="mpSeek" min="0" max="142" value="18" aria-label="Linha do tempo" />
+            <span>02:22</span>
+          </div>
+          <div class="mp-controls">
+            <div class="btn-group">
+              <button type="button" class="png-btn" title="Anterior"><img data-icon="prev" src="assets/prev_normal.png" alt="Anterior" /></button>
+              <button type="button" class="png-btn png-lg" id="playToggle" title="Reproduzir / Pausar"><img data-icon="play" src="assets/play_normal.png" alt="Reproduzir" /></button>
+              <button type="button" class="png-btn" title="Parar"><img data-icon="stop" src="assets/stop_normal.png" alt="Parar" /></button>
+              <button type="button" class="png-btn" title="Próximo"><img data-icon="next" src="assets/next_normal.png" alt="Próximo" /></button>
+            </div>
+            <div class="btn-group">
+              <button type="button" class="png-btn" title="Volume"><img data-icon="volume" src="assets/volume_normal.png" alt="Volume" /></button>
+              <input type="range" class="vol-range" min="0" max="150" value="85" aria-label="Volume" />
+              <button type="button" class="png-btn" title="Tela cheia"><img data-icon="fullscreen" src="assets/fullscreen_normal.png" alt="Tela cheia" /></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features Grid -->
+    <section id="features" class="section">
+      <div class="section-head">
+        <h2>Recursos de Player Profissional</h2>
+        <p>Tudo que você espera do GOM Player Pro e SMPlayer — agora nativo em Rust e focado em séries e filmes.</p>
+      </div>
+      <div class="feature-grid">
+        <article class="card">
+          <h3>⚡ Todos os Formatos + GPU</h3>
+          <p>Motor dinâmico <code>libmpv</code> com aceleração por hardware (<strong>D3D11VA, NVDEC, VAAPI</strong>) para MKV, MP4, AVI, MOV, WebM, TS e 4K HDR.</p>
+        </article>
+        <article class="card">
+          <h3>🧠 Legendas IA Sem Atraso</h3>
+          <p>Lookahead local em filmes e séries via <code>ffmpeg</code> + cache automático <strong><code>.srt</code> ao lado do episódio</strong> para não reprocessar ao rever.</p>
+        </article>
+        <article class="card">
+          <h3>🎛️ Equalizador de 10 Bandas</h3>
+          <p>Presets (<em>Cinema, Diálogo/Voz, Bass Boost, Modo Noturno, Rock, Eletrônica</em>), pré-amplificador e filtro <code>lavfi</code> em tempo real.</p>
+        </article>
+        <article class="card">
+          <h3>🗂️ Playlist Flutuante</h3>
+          <p>Janela destacável independente ou painel integrado com abrir/salvar <strong>.m3u / .m3u8 / .xspf / .json</strong> e ordenação natural de episódios.</p>
+        </article>
+        <article class="card">
+          <h3>🎨 Skins &amp; Botões PNG</h3>
+          <p>124 sprites PNG originais com estados <em>normal, hover, pressed e active</em>, 4 temas embutidos e suporte a skins JSON customizadas.</p>
+        </article>
+        <article class="card">
+          <h3>⌨️ Atalhos &amp; Retomada</h3>
+          <p>Reconfigure todos os atalhos com detecção de conflitos e retome automaticamente cada episódio de onde parou.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Hardware Simulator -->
+    <section id="hardware" class="section">
+      <div class="section-head">
+        <h2>Simulador de Detecção de Hardware</h2>
+        <p>Veja qual modelo quantizado o CineSub AI recomenda automaticamente para o seu PC.</p>
+      </div>
+      <div class="sim-box">
+        <div class="sim-controls">
+          <label>RAM do PC: <strong id="ramVal">16 GB</strong>
+            <input type="range" id="ramRange" min="4" max="32" step="2" value="16" />
+          </label>
+          <label>Núcleos de CPU: <strong id="cpuVal">8</strong>
+            <input type="range" id="cpuRange" min="2" max="16" step="2" value="8" />
+          </label>
+          <label class="toggle-row">
+            <span>Possui GPU dedicada (≥ 4 GB VRAM)</span>
+            <input type="checkbox" id="gpuCheck" checked />
+          </label>
+        </div>
+        <div class="sim-result">
+          <div class="sim-tier" id="simTier">Ultra (GPU + LLM Quantizado)</div>
+          <p><strong>Modelo ASR (Whisper):</strong> <span id="simWhisper">large-v3-turbo (q5_0) — 547 MB</span></p>
+          <p><strong>Tradutor Offline:</strong> <span id="simTrans">TranslateGemma-4B (Q4_K_M wgpu) — 2.4 GB</span></p>
+          <p class="muted" id="simNote">Ideal para traduções idiomáticas naturais em filmes e séries com aceleração DX12/Vulkan.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Skins Gallery -->
+    <section id="skins" class="section">
+      <div class="section-head">
+        <h2>Skins Inclusas</h2>
+        <p>Troque a aparência instantaneamente dentro do player ou crie sua própria skin JSON.</p>
+      </div>
+      <div class="skins-grid">
+        <figure class="skin-card">
+          <img src="assets/skin-windows-fluent.png" alt="Skin Windows 11 Dark Fluent" />
+          <figcaption><strong>Windows 11 Dark Fluent</strong><span>Padrão • #0D0F14 / #4CC2FF</span></figcaption>
+        </figure>
+        <figure class="skin-card">
+          <img src="assets/skin-midnight-obsidian.png" alt="Skin Midnight Obsidian" />
+          <figcaption><strong>Midnight Obsidian</strong><span>OLED • #050609 / #9D7BFF</span></figcaption>
+        </figure>
+        <figure class="skin-card">
+          <img src="assets/skin-arctic-slate.png" alt="Skin Arctic Slate" />
+          <figcaption><strong>Arctic Slate</strong><span>Ardósia • #11161C / #3FE0C5</span></figcaption>
+        </figure>
+        <figure class="skin-card">
+          <img src="assets/skin-cinema-amber.png" alt="Skin Cinema Amber" />
+          <figcaption><strong>Cinema Amber</strong><span>Quente • #0E0C0B / #FFB547</span></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Download Section -->
+    <section id="download" class="section cta-box">
+      <h2>Pronto para testar no Windows?</h2>
+      <p>O instalador <strong>CineSubAI-Setup-x86_64.exe</strong> (Inno Setup 6, sem assinatura digital) é compilado automaticamente no GitHub Actions.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="https://github.com/lookdoc/v-deo-player-live-subtitle-ai/actions/workflows/build.yml" target="_blank" rel="noopener">Abrir Builds &amp; Artefato .EXE</a>
+        <a class="btn btn-ghost" href="https://github.com/lookdoc/v-deo-player-live-subtitle-ai/releases" target="_blank" rel="noopener">Ver Releases</a>
+      </div>
+      <p class="smartscreen-note">Dica: por não ser assinado, no primeiro lançamento clique em <em>Mais informações → Executar assim mesmo</em> no Windows SmartScreen.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>CineSub AI — GPL-3.0-or-later • Motor de IA adaptado de <a href="https://github.com/erdemozkan/vlc-live-subs" target="_blank" rel="noopener">erdemozkan/vlc-live-subs</a> (MIT).</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+[package]
+name = "cinesub-player"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Professional standalone desktop video player in Rust + Slint + libmpv with local hardware-aware AI live subtitles"
+repository = "https://github.com/lookdoc/v-deo-player-live-subtitle-ai"
+
+[features]
+default = []
+# Enable real wgpu GPU adapter detection and pure-Rust quantized GGUF shader backend
+gpu-probe = ["dep:wgpu", "dep:pollster"]
+# Optional heavy native AI backends (enable on build machines with LLVM/CMake/CUDA/Metal)
+ai-whisper = ["dep:whisper-rs"]
+ai-nllb = ["dep:ct2rs"]
+ai-full = ["gpu-probe", "ai-whisper", "ai-nllb"]
+
+[dependencies]
+anyhow = "1.0"
+dirs = "6.0"
+futures = "0.3"
+half = "2.4"
+libloading = "0.8"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream"] }
+rfd = "0.15"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
+slint = "1.19"
+sysinfo = "0.33"
+tokio = { version = "1.45", features = ["rt-multi-thread", "macros", "fs", "io-util", "process", "sync", "time"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+wgpu = { version = "24", optional = true }
+pollster = { version = "0.4", optional = true }
+whisper-rs = { version = "0.16", optional = true, features = ["tracing_backend"] }
+ct2rs = { version = "0.11", optional = true, default-features = false, features = ["tokenizers", "ruy"] }
+
+[build-dependencies]
+slint-build = "1.19"
+
+[target.'cfg(windows)'.build-dependencies]
+winres = "0.1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true
+codegen-units = 1

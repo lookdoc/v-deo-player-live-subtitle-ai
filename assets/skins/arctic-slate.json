@@ -1,0 +1,15 @@
+{
+  "id": "arctic-slate",
+  "name": "Arctic Slate",
+  "description": "Cinza ardósia moderno com acento esmeralda-gelo para uso diurno.",
+  "bg": "#11161C",
+  "surface": "#19212A",
+  "elevated": "#222D3A",
+  "accent": "#3FE0C5",
+  "accent_strong": "#0FA38A",
+  "text": "#EFF6F8",
+  "muted": "#95AAB8",
+  "border": "#2D3B4B",
+  "subtitle_fg": "#F7FBFC",
+  "subtitle_bg": "#0A1218BC"
+}
